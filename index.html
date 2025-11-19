@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sistema Saludable — Planificador y Monitor de Alimentación</title>
+  <!-- Chart.js para gráficas ligeras -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg-1:#f0f9f4; --bg-2:#e6f7fb;
+      --card:#ffffff; --muted:#4b5563; --accent:#16a34a; --accent-2:#0ea5a4; --glass:rgba(255,255,255,0.7);
+      --shadow: 0 10px 30px rgba(16,24,40,0.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Arial;color:var(--muted);background:linear-gradient(180deg,var(--bg-1),var(--bg-2));padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px;border-radius:14px;background-image:linear-gradient(90deg, rgba(16,185,129,0.95), rgba(6,182,212,0.95)), url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=60');background-size:cover;color:white;box-shadow:var(--shadow)}
+    header h1{margin:0;font-size:20px;letter-spacing:0.2px}
+    header p{margin:2px 0 0 0;opacity:0.95}
+    .layout{display:grid;grid-template-columns:360px 1fr;gap:18px;margin-top:18px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:var(--shadow)}
+    label{display:block;font-size:13px;color:#374151}
+    input,select,textarea{width:100%;padding:8px;border-radius:10px;border:1px solid #eef2f7;background:#fbfeff}
+    button{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;border:0;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;color:var(--muted);border:1px solid #eef2f7}
+    .small{font-size:13px;color:#6b7280}
+    .meal-list{max-height:340px;overflow:auto;margin-top:8px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;border-bottom:1px solid #f1f5f9}
+    .row{display:flex;gap:8px}
+    .col{flex:1}
+    .flex{display:flex;gap:8px;align-items:center}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+    .stat{background:linear-gradient(180deg,#ffffff,#f8fafc);padding:10px;border-radius:10px;text-align:center;border:1px solid #f1f5f9}
+    .progress{height:10px;background:#eef2f6;border-radius:10px;overflow:hidden}
+    .prog-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:50%}
+    .hero-img{width:100%;height:110px;border-radius:10px;object-fit:cover;margin-top:8px}
+    .recipes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    footer{margin-top:18px;text-align:center;color:#9ca3af;font-size:13px}
+
+    @media(max-width:980px){.layout{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sistema Saludable — Planificador & Monitor</h1>
+      <p>Planifica, monitorea y analiza hábitos alimenticios — trabajo en equipo (idea: Ing. GL)</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div style="text-align:right">
+        <div style="font-weight:700">Equipo activo</div>
+        <div id="labelTeam" class="small">—</div>
+      </div>
+      <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=200&q=60" style="width:56px;height:56px;border-radius:10px;object-fit:cover;border:3px solid rgba(255,255,255,0.15)" alt="food">
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="card">
+      <h3 style="margin:0">Registro rápido</h3>
+      <p class="small">Agrega comidas y registra nutrientes por porción.</p>
+      <img class="hero-img" src="https://images.unsplash.com/photo-1523986371872-9d3ba2e2f642?auto=format&fit=crop&w=1200&q=60" alt="healthy food">
+
+      <label style="margin-top:8px">Tu nombre</label>
+      <input id="currentUser" placeholder="Ej: María" />
+
+      <label style="margin-top:8px">Equipo</label>
+      <select id="currentTeam"></select>
+
+      <div class="row" style="margin-top:8px">
+        <div class="col"><label>Comida</label><input id="mealName" placeholder="Ej: Almuerzo" /></div>
+        <div style="width:120px"><label>Fecha</label><input id="foodDate" type="date" /></div>
+      </div>
+
+      <label style="margin-top:8px">Alimento</label>
+      <input id="foodName" placeholder="Ej: Ensalada de quinoa" />
+
+      <div class="row" style="margin-top:6px">
+        <div class="col"><label>Porción (g)</label><input id="foodAmount" type="number" value="100" /></div>
+        <div class="col"><label>Calorías</label><input id="foodCalories" type="number" value="200" /></div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <div class="col"><label>Proteína (g)</label><input id="foodProtein" type="number" value="10" /></div>
+        <div class="col"><label>Carbs (g)</label><input id="foodCarbs" type="number" value="25" /></div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <div class="col"><label>Grasas (g)</label><input id="foodFat" type="number" value="8" /></div>
+        <div style="width:110px;display:flex;align-items:end"><button onclick="addMealItem()">Agregar</button></div>
+      </div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid #eef2f6">
+
+      <h4 style="margin:0">Planificador</h4>
+      <p class="small">Define objetivo calórico y obtén un plan sugerido.</p>
+      <label>Objetivo calórico diario</label>
+      <input id="targetCalories" type="number" value="2000" />
+      <div style="margin-top:8px;display:flex;gap:8px"><button onclick="generateMenuPlan()">Generar plan</button><button class="ghost" onclick="clearMeals()">Limpiar</button></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid #eef2f6">
+
+      <h4 style="margin:0">Recetas</h4>
+      <div class="recipes-grid" id="recipesList"></div>
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="ghost" onclick="openTeamModal()">Gestionar equipos</button>
+        <button class="ghost" onclick="openLogModal()">Ver registro</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h2 style="margin:0">Resumen diario</h2>
+          <p class="small">Monitorea calorías y macronutrientes por fecha y usuario.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label class="small">Fecha</label>
+          <input id="viewDate" type="date" onchange="renderDay()" />
+          <label class="small">Usuario</label>
+          <div id="labelUser" class="small">—</div>
+        </div>
+      </div>
+
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><div class="small">Calorías</div><div id="statCalories" style="font-weight:700;font-size:18px">0</div><div class="progress" style="margin-top:8px"><div id="progCal" class="prog-inner" style="width:0%"></div></div></div>
+        <div class="stat"><div class="small">Proteína (g)</div><div id="statProtein" style="font-weight:700">0</div></div>
+        <div class="stat"><div class="small">Carbs (g)</div><div id="statCarbs" style="font-weight:700">0</div></div>
+        <div class="stat"><div class="small">Grasas (g)</div><div id="statFat" style="font-weight:700">0</div></div>
+      </div>
+
+      <h3 style="margin-top:14px">Comidas registradas</h3>
+      <div class="meal-list" id="mealsContainer"></div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+        <button onclick="exportCSV()">Exportar CSV</button>
+        <button class="ghost" onclick="downloadJSON()">Respaldar</button>
+        <button class="ghost" onclick="shareSummary()">Copiar resumen</button>
+      </div>
+
+      <h3 style="margin-top:18px">Gráfica de macronutrientes</h3>
+      <canvas id="nutChart" height="120"></canvas>
+    </main>
+  </div>
+
+  <footer class="small">Desarrollado en equipo · Idea: Ing. GL · Imágenes libres (Unsplash)</footer>
+
+  <!-- Modal -->
+  <div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);align-items:center;justify-content:center">
+    <div style="background:white;padding:14px;border-radius:12px;width:92%;max-width:720px;max-height:80%;overflow:auto;">
+      <div id="modalContent"></div>
+      <div style="text-align:right;margin-top:10px"><button class="ghost" onclick="closeModal()">Cerrar</button></div>
+    </div>
+  </div>
+
+<script>
+// --- Estado y almacenamiento ---
+const STORAGE_KEY = 'app_saludable_v2';
+let state = { teams: [], meals: [] };
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function loadState(){ const s = localStorage.getItem(STORAGE_KEY); if(s){ state = JSON.parse(s); } else { seed(); saveState(); } }
+
+function seed(){ state = {
+  teams: [ {id:'team-1',name:'Equipo A', members:['María','Carlos']}, {id:'team-2',name:'Equipo B', members:['Ana']} ],
+  meals: []
+}; }
+
+// --- Inicialización UI ---
+function init(){ loadState(); renderTeamOptions(); renderRecipes(); document.getElementById('viewDate').value = new Date().toISOString().slice(0,10); document.getElementById('foodDate').value = new Date().toISOString().slice(0,10); }
+
+function renderTeamOptions(){
+  const sel = document.getElementById('currentTeam'); sel.innerHTML='';
+  state.teams.forEach(t=>{ const opt = document.createElement('option'); opt.value=t.id; opt.textContent = t.name; sel.appendChild(opt); });
+  document.getElementById('labelTeam').textContent = state.teams[0]?.name || '—';
+}
+
+function openTeamModal(){
+  const html = `<h3>Equipos</h3><div style='display:flex;gap:8px'><input id='newTeamName' placeholder='Nombre del equipo' /><button onclick="createTeam()">Crear</button></div><div style='margin-top:10px'>${state.teams.map(t=>`<div style='display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #f1f5f9'><div><strong>${t.name}</strong><div class='small'>Miembros: ${t.members.join(', ')}</div></div><div><button class='ghost' onclick="deleteTeam('${t.id}')">Borrar</button></div></div>`).join('')}</div>`;
+  showModal(html);
+}
+function createTeam(){ const name = document.getElementById('newTeamName').value.trim(); if(!name) return alert('Nombre requerido'); state.teams.push({id:'team-'+Date.now(),name,members:[]}); saveState(); renderTeamOptions(); closeModal(); }
+function deleteTeam(id){ if(!confirm('Borrar equipo?')) return; state.teams = state.teams.filter(t=>t.id!==id); state.meals = state.meals.filter(m=>m.teamId!==id); saveState(); renderTeamOptions(); closeModal(); }
+
+// --- Meals ---
+function addMealItem(){
+  const teamId = document.getElementById('currentTeam').value;
+  const user = document.getElementById('currentUser').value.trim();
+  if(!user) return alert('Ingresa tu nombre');
+  const mealName = document.getElementById('mealName').value.trim() || 'Comida';
+  const foodName = document.getElementById('foodName').value.trim() || 'Alimento';
+  const amount = Number(document.getElementById('foodAmount').value) || 0;
+  const cals = Number(document.getElementById('foodCalories').value) || 0;
+  const protein = Number(document.getElementById('foodProtein').value) || 0;
+  const carbs = Number(document.getElementById('foodCarbs').value) || 0;
+  const fat = Number(document.getElementById('foodFat').value) || 0;
+  const date = document.getElementById('foodDate').value;
+  const id = 'm-'+Date.now();
+  state.meals.push({id,teamId,user,date,mealName,foodName,amount,cals,protein,carbs,fat}); saveState(); renderDay(); alert('Agregado ✓');
+}
+
+function clearMeals(){ if(!confirm('Limpiar comidas del equipo seleccionado?')) return; const teamId = document.getElementById('currentTeam').value; state.meals = state.meals.filter(m=>m.teamId!==teamId); saveState(); renderDay(); }
+
+function deleteMeal(id){ if(!confirm('Borrar registro?')) return; state.meals = state.meals.filter(m=>m.id!==id); saveState(); renderDay(); }
+
+function renderDay(){
+  const date = document.getElementById('viewDate').value;
+  const teamId = document.getElementById('currentTeam').value;
+  const user = document.getElementById('currentUser').value.trim();
+  document.getElementById('labelUser').textContent = user || '—';
+  const container = document.getElementById('mealsContainer'); container.innerHTML='';
+  if(!teamId){ container.innerHTML='<div class="small">Selecciona equipo.</div>'; return; }
+  const meals = state.meals.filter(m=>m.teamId===teamId && m.date===date);
+  if(!meals.length) { container.innerHTML='<div class="small">No hay comidas registradas en esta fecha.</div>'; updateStats(0,0,0,0); drawChart(0,0,0); return; }
+  let totalC=0,totalP=0,totalCar=0,totalF=0;
+  const table = document.createElement('table'); table.innerHTML = '<thead><tr><th>Usuario</th><th>Comida</th><th>Alimento</th><th>Cals</th><th>P</th><th>C</th><th>G</th><th></th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  meals.forEach(m=>{ totalC+=m.cals; totalP+=m.protein; totalCar+=m.carbs; totalF+=m.fat; const tr = document.createElement('tr'); tr.innerHTML = `<td>${m.user}</td><td>${m.mealName}</td><td>${m.foodName} (${m.amount}g)</td><td>${m.cals}</td><td>${m.protein}</td><td>${m.carbs}</td><td>${m.fat}</td><td><button class='ghost' onclick="deleteMeal('${m.id}')">Borrar</button></td>`; tbody.appendChild(tr); });
+  table.appendChild(tbody); container.appendChild(table);
+  updateStats(totalC,totalP,totalCar,totalF);
+  drawChart(totalP,totalCar,totalF);
+}
+
+function updateStats(c,p,car,f){ document.getElementById('statCalories').textContent = c; document.getElementById('statProtein').textContent = p; document.getElementById('statCarbs').textContent = car; document.getElementById('statFat').textContent = f; const target = Number(document.getElementById('targetCalories').value)||2000; const pct = Math.min(100, Math.round((c/target)*100)); document.getElementById('progCal').style.width = pct + '%'; }
+
+// --- Simple plan generator ---
+const sampleFoods = [ {name:'Ensalada mixta', cals:120, protein:3, carbs:10, fat:8}, {name:'Pechuga pollo (150g)', cals:280, protein:42, carbs:0, fat:8}, {name:'Arroz integral (150g)', cals:210, protein:5, carbs:45, fat:2}, {name:'Huevos revueltos (2)', cals:180, protein:12, carbs:2, fat:14}, {name:'Salmón (120g)', cals:240, protein:25, carbs:0, fat:14}, {name:'Yogur natural (150g)', cals:90, protein:6, carbs:10, fat:2} ];
+
+function generateMenuPlan(){ const target = Number(document.getElementById('targetCalories').value)||2000; const parts=[0.25,0.4,0.35]; const plan = parts.map((p,i)=>{ let sum=0; const items=[]; while(sum < target*p*0.95 && items.length<4){ const pick = sampleFoods[Math.floor(Math.random()*sampleFoods.length)]; items.push(pick); sum += pick.cals; } return {meal: ['Desayuno','Almuerzo','Cena'][i], goal:Math.round(target*p), items, sum}; }); let html = '<h3>Plan sugerido</h3>'; plan.forEach(p=>{ html += `<h4>${p.meal} — meta ${p.goal} kcal (sugerido ${p.sum} kcal)</h4><ul>`; p.items.forEach(it=> html += `<li>${it.name} — ${it.cals} kcal</li>`); html += `</ul>`; }); html += `<div class='small'>Puedes agregar los alimentos desde el formulario.</div>`; showModal(html); }
+
+// --- Recipes ---
+const recipes = [ {id:'r1',name:'Ensalada de Quinoa',time:'20 min',desc:'Quinoa, tomate, pepino, aguacate, limón.', cals:350,img:'https://images.unsplash.com/photo-1523986371872-9d3ba2e2f642?auto=format&fit=crop&w=800&q=60'}, {id:'r2',name:'Salmón al horno',time:'25 min',desc:'Salmón, limón, especias, acompañar con vegetales.', cals:420,img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=60'}, {id:'r3',name:'Tazón de yogur y frutas',time:'5 min',desc:'Yogur natural, frutas, avena, miel.', cals:280,img:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=60'} ];
+function renderRecipes(){ const div = document.getElementById('recipesList'); div.innerHTML = recipes.map(r=>`<div style="background:#fbfffb;padding:8px;border-radius:10px;border:1px solid #f1f5f9"><img src='${r.img}' style='width:100%;height:90px;object-fit:cover;border-radius:6px' /><div style='margin-top:6px'><strong>${r.name}</strong><div class='small'>${r.time} — ${r.cals} kcal</div></div><div style='text-align:right;margin-top:6px'><button class='ghost' onclick="openRecipe('${r.id}')">Ver</button></div></div>`).join(''); }
+function openRecipe(id){ const r = recipes.find(x=>x.id===id); if(!r) return; const html = `<h3>${r.name}</h3><img src='${r.img}' style='width:100%;height:160px;object-fit:cover;border-radius:8px' /><p class='small' style='margin-top:8px'>${r.desc}</p><div style='text-align:right'><button onclick="addRecipeToPlan('${id}')">Agregar al plan</button></div>`; showModal(html); }
+function addRecipeToPlan(id){ const r = recipes.find(x=>x.id===id); if(!r) return; closeModal(); document.getElementById('foodName').value = r.name; document.getElementById('foodCalories').value = r.cals; document.getElementById('foodProtein').value = 10; document.getElementById('foodCarbs').value = 30; document.getElementById('foodFat').value = 10; document.getElementById('mealName').value='Plato principal'; }
+
+// --- Export y utilidades ---
+function exportCSV(){ const teamId = document.getElementById('currentTeam').value; if(!teamId) return alert('Selecciona equipo'); const rows = state.meals.filter(m=>m.teamId===teamId); const headers = ['id','user','date','mealName','foodName','amount','cals','protein','carbs','fat']; const csv = [headers.join(',')].concat(rows.map(r=>headers.map(h=>JSON.stringify(r[h]||'')).join(','))).join('\n'); const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='meals.csv'; a.click(); URL.revokeObjectURL(url); }
+function downloadJSON(){ const data = JSON.stringify(state); const blob = new Blob([data],{type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='backup_saludable.json'; a.click(); URL.revokeObjectURL(url); }
+function shareSummary(){ const date = document.getElementById('viewDate').value; const teamId = document.getElementById('currentTeam').value; const rows = state.meals.filter(m=>m.teamId===teamId && m.date===date); let text = `Resumen ${date}\n`; rows.forEach(r=> text += `${r.user}: ${r.mealName} - ${r.foodName} (${r.cals} kcal)\n`); navigator.clipboard?.writeText(text).then(()=>alert('Resumen copiado')); }
+
+// --- Modal ---
+function showModal(html){ const m=document.getElementById('modal'); document.getElementById('modalContent').innerHTML=html; m.style.display='flex'; }
+function closeModal(){ document.getElementById('modal').style.display='none'; }
+function openLogModal(){ const teamId = document.getElementById('currentTeam').value; if(!teamId) return alert('Selecciona equipo'); const rows = state.meals.filter(m=>m.teamId===teamId).slice().reverse(); let html = '<h3>Registro</h3><div style="max-height:400px;overflow:auto">'; rows.forEach(r=> html += `<div style='padding:8px;border-bottom:1px solid #f1f5f9'><strong>${r.user}</strong> — ${r.date} — ${r.mealName} — ${r.foodName} (${r.cals} kcal) <div style='margin-top:6px'><button class='ghost' onclick="deleteMeal('${r.id}'); closeModal();">Borrar</button></div></div>`); html += '</div>'; showModal(html); }
+
+// --- Gráfica ---
+let chart=null;
+function drawChart(p,cg,f){ const ctx = document.getElementById('nutChart').getContext('2d'); if(chart) chart.destroy(); chart = new Chart(ctx, { type:'doughnut', data:{ labels:['Proteína','Carbohidratos','Grasas'], datasets:[{ data:[p,cg,f], backgroundColor:['#16a34a','#0ea5a4','#f59e0b'] }] }, options:{ responsive:true, plugins:{ legend:{position:'bottom'} } } }); }
+
+// --- Init ---
+init();
+</script>
+</body>
+</html>
